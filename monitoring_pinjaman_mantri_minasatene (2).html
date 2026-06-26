@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Pinjaman Mantri Minasatene</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for Excel Reading Support -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-full {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                background: white !important;
+            }
+            table {
+                page-break-inside: auto;
+            }
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Authenticated Login Overlay -->
+    <div id="loginScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200/85 p-8 space-y-6 relative overflow-hidden">
+            <!-- Decorative line -->
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-blue-600 to-indigo-700"></div>
+            
+            <div class="text-center space-y-2">
+                <div class="inline-flex p-3 bg-blue-50 text-blue-600 rounded-2xl mb-2">
+                    <i data-lucide="shield-check" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-xl font-black text-slate-900 tracking-tight leading-tight">Monitoring Pinjaman<br>Mantri Minasatene</h2>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Sistem Keamanan Terautentikasi</p>
+            </div>
+
+            <div id="loginErrorAlert" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0 text-red-600"></i>
+                <span>User ID atau Password salah!</span>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wide">User ID</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </span>
+                        <input type="text" id="loginUser" required class="w-full text-sm pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-slate-700 font-medium" placeholder="Masukkan User ID">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wide">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </span>
+                        <input type="password" id="loginPass" required class="w-full text-sm pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-slate-700 font-medium" placeholder="••••••••">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    Masuk ke Sistem
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- App Container Wrapper (Initially Hidden) -->
+    <div id="appContainer" class="hidden flex flex-col md:flex-row min-h-screen w-full">
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="bg-slate-900 text-white w-full md:w-64 flex-shrink-0 flex flex-col border-r border-slate-800 transition-all z-30 no-print">
+            <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-blue-600 rounded-xl text-white">
+                        <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold leading-tight">Mantri Minasatene</h2>
+                        <p class="text-[9px] text-blue-400 font-bold tracking-wider uppercase">Pinjaman Mantri</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Menu Links -->
+            <nav class="flex-grow p-4 space-y-1.5">
+                <button onclick="switchView('uploadCenter')" id="menu-uploadCenter" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i data-lucide="upload-cloud" class="w-4 h-4 text-blue-400"></i>
+                    <span>Upload Center</span>
+                </button>
+                <button onclick="switchView('dashboard')" id="menu-dashboard" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Dashboard Utama</span>
+                </button>
+                <button onclick="switchView('downgrades')" id="menu-downgrades" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i data-lucide="trending-down" class="w-4 h-4 text-red-400"></i>
+                    <span>Analisis Downgrade</span>
+                    <span id="badgeDowngradeCount" class="hidden ml-auto px-2 py-0.5 text-[10px] bg-red-500/20 text-red-400 rounded-full font-bold">0</span>
+                </button>
+                <button onclick="handleLogout()" class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all text-red-400 hover:bg-red-500/10 hover:text-red-300 mt-8">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>Keluar Sistem</span>
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/40 text-[11px] text-slate-400 space-y-1">
+                <p class="font-semibold text-slate-300">Sistem Monitoring</p>
+                <p>Versi Terautentikasi 2.0</p>
+            </div>
+        </aside>
+
+        <!-- Main Panel Area -->
+        <div class="flex-grow flex flex-col min-h-screen overflow-x-hidden">
+            
+            <!-- Top Navigation Header -->
+            <header class="bg-white border-b border-slate-200 py-4 px-6 md:px-8 flex items-center justify-between no-print shadow-sm">
+                <h2 id="viewTitle" class="text-lg font-bold text-slate-900">Upload Center Data LW321</h2>
+                <div class="flex items-center gap-2 text-[11px] bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full font-semibold border border-emerald-100">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Sistem Offline & Aman Lokal Browser</span>
+                </div>
+            </header>
+
+            <!-- Main Inner Scrollable Workspace -->
+            <main class="flex-grow p-6 md:p-8 max-w-7xl w-full mx-auto space-y-8 print-full">
+                
+                <div id="errorAlert" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3.5 rounded-xl flex items-start gap-3">
+                    <i data-lucide="alert-circle" class="w-5 h-5 mt-0.5 text-red-600 flex-shrink-0"></i>
+                    <div>
+                        <h4 class="font-bold text-sm">Gagal Memproses File</h4>
+                        <p id="errorMessage" class="text-xs mt-1"></p>
+                    </div>
+                </div>
+
+                <!-- VIEW 1: UPLOAD CENTER -->
+                <section id="view-uploadCenter" class="space-y-6 no-print">
+                    <div class="bg-gradient-to-r from-blue-700 to-indigo-800 rounded-2xl p-6 text-white shadow-sm">
+                        <h3 class="text-xl font-bold">Monitoring Pinjaman Mantri Minasatene</h3>
+                        <p class="text-xs text-blue-100/90 mt-1">Unggah berkas LW321 Bulan Ini dan Bulan Lalu untuk mengaktifkan Analisis Perbandingan MoM dan Deteksi Downgrade otomatis.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Upload Bulan Ini (Current Month) -->
+                        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                                    <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800">Berkas Bulan Ini (Saat Ini)</h4>
+                                    <p class="text-[11px] text-slate-400">Wajib diunggah untuk data terbaru</p>
+                                </div>
+                            </div>
+                            <div class="border-2 border-dashed border-slate-200 rounded-xl p-6 bg-slate-50/50 hover:bg-slate-50 cursor-pointer text-center relative group">
+                                <input type="file" id="fileCurrent" accept=".xlsx, .xls, .csv" onchange="handleFileUpload(event, 'current')" class="absolute inset-0 opacity-0 cursor-pointer">
+                                <div class="space-y-2">
+                                    <i data-lucide="file-up" class="w-8 h-8 text-slate-400 mx-auto group-hover:text-blue-500 transition-colors"></i>
+                                    <p class="text-xs font-semibold text-slate-600">Pilih Berkas Excel / CSV</p>
+                                    <p class="text-[10px] text-slate-400">Klik atau seret file di sini</p>
+                                </div>
+                            </div>
+                            <div id="statusCurrent" class="hidden p-3 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-100 text-xs font-semibold flex items-center gap-2">
+                                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+                                <span id="statusCurrentText">Berkas Bulan Ini Berhasil Dimuat</span>
+                            </div>
+                        </div>
+
+                        <!-- Upload Bulan Lalu (Past Month) -->
+                        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+                                    <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-800">Berkas Bulan Lalu</h4>
+                                    <p class="text-[11px] text-slate-400">Untuk komparasi MoM & Deteksi Downgrade</p>
+                                </div>
+                            </div>
+                            <div class="border-2 border-dashed border-slate-200 rounded-xl p-6 bg-slate-50/50 hover:bg-slate-50 cursor-pointer text-center relative group">
+                                <input type="file" id="filePast" accept=".xlsx, .xls, .csv" onchange="handleFileUpload(event, 'past')" class="absolute inset-0 opacity-0 cursor-pointer">
+                                <div class="space-y-2">
+                                    <i data-lucide="file-up" class="w-8 h-8 text-slate-400 mx-auto group-hover:text-indigo-500 transition-colors"></i>
+                                    <p class="text-xs font-semibold text-slate-600">Pilih Berkas Excel / CSV</p>
+                                    <p class="text-[10px] text-slate-400">Klik atau seret file di sini</p>
+                                </div>
+                            </div>
+                            <div id="statusPast" class="hidden p-3 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-100 text-xs font-semibold flex items-center gap-2">
+                                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+                                <span id="statusPastText">Berkas Bulan Lalu Berhasil Dimuat</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 2: CORE DASHBOARD -->
+                <section id="view-dashboard" class="hidden space-y-8">
+                    <!-- Global MoM KPI Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 no-print">
+                        <!-- Total OS -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div class="space-y-1">
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Outstanding (OS)</p>
+                                <h3 id="kpiTotalOS" class="text-2xl font-black text-slate-900">Rp 0</h3>
+                                <div id="momOS" class="text-[10px] text-slate-500 font-semibold flex items-center gap-1">--</div>
+                            </div>
+                            <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                                <i data-lucide="trending-up" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+
+                        <!-- Total Debitur -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div class="space-y-1">
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Debitur</p>
+                                <h3 id="kpiTotalDebitur" class="text-2xl font-black text-slate-900">0</h3>
+                                <div id="momDebitur" class="text-[10px] text-slate-500 font-semibold flex items-center gap-1">--</div>
+                            </div>
+                            <div class="p-3 bg-slate-50 text-slate-600 rounded-xl">
+                                <i data-lucide="users" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+
+                        <!-- DPK KOL 2 -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div class="space-y-1">
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Kolektibilitas DPK (KOL 2)</p>
+                                <h3 id="kpiTotalDPK" class="text-2xl font-black text-amber-600">Rp 0</h3>
+                                <div id="momDPK" class="text-[10px] text-slate-500 font-semibold flex items-center gap-1">--</div>
+                            </div>
+                            <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+
+                        <!-- NPL KOL 3-5 -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div class="space-y-1">
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Non Performing Loan (NPL)</p>
+                                <h3 id="kpiTotalNPL" class="text-2xl font-black text-red-600">Rp 0</h3>
+                                <div id="momNPL" class="text-[10px] text-slate-500 font-semibold flex items-center gap-1">--</div>
+                            </div>
+                            <div class="p-3 bg-red-50 text-red-600 rounded-xl">
+                                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Double Grid: Pie Chart and Performance Table -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 no-print">
+                        <!-- Pie Chart Kualitas Portofolio -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-4">
+                                <i data-lucide="pie-chart" class="w-4 h-4 text-blue-600"></i>
+                                Distribusi Kualitas Kredit
+                            </h4>
+                            <div class="relative w-44 h-44 mx-auto flex items-center justify-center mb-4">
+                                <canvas id="chartCollectibility"></canvas>
+                            </div>
+                            <div id="chartLegend" class="space-y-2 text-xs font-medium text-slate-600 border-t border-slate-100 pt-4">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Leaderboard Performa MoM Mantri -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2 flex flex-col justify-between">
+                            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-4">
+                                <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+                                Ringkasan Kinerja Portfolio Komparatif Per Mantri
+                            </h4>
+                            <div class="overflow-y-auto max-h-[290px] custom-scrollbar">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-b border-slate-100 font-bold uppercase tracking-wide text-slate-500 sticky top-0">
+                                            <th class="py-2.5 px-3">Mantri / Pengelola</th>
+                                            <th class="py-2.5 px-3 text-right">Deb</th>
+                                            <th class="py-2.5 px-3 text-right">Outstanding (OS)</th>
+                                            <th class="py-2.5 px-3 text-right">DPK (KOL 2)</th>
+                                            <th class="py-2.5 px-3 text-right">NPL (K3-5)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="leaderboardBody" class="divide-y divide-slate-100">
+                                        <!-- Generated Dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nominative Area -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm print-full overflow-hidden">
+                        <div class="p-6 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
+                            <div class="space-y-1">
+                                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="clipboard-list" class="w-5 h-5 text-blue-600"></i>
+                                    Eksplorasi Nominatif Debitur Per Mantri
+                                </h3>
+                                <p class="text-xs text-slate-500">Pilah nominatif, pisahkan kolektibilitas, urutkan dari outstanding terbesar ke terkecil</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <label for="mantriFilter" class="text-xs font-bold text-slate-500">PILIH MANTRI:</label>
+                                <select id="mantriFilter" onchange="renderMantriDetails()" class="bg-white border border-slate-200 rounded-xl text-xs font-bold p-2.5 outline-none min-w-[200px] text-slate-700 shadow-sm">
+                                    <!-- Dynamic Options -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Selected Mantri Mini KPI (MoM) -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-6 bg-slate-50/50 border-b border-slate-100 text-center no-print">
+                            <div class="border-r border-slate-200/50">
+                                <span class="text-[10px] uppercase font-bold text-slate-400">OS Kelolaan</span>
+                                <h5 id="smTotalOS" class="text-sm font-extrabold text-slate-800 mt-0.5">Rp 0</h5>
+                            </div>
+                            <div class="border-r border-slate-200/50">
+                                <span class="text-[10px] uppercase font-bold text-slate-400">Total Debitur</span>
+                                <h5 id="smTotalDeb" class="text-sm font-extrabold text-slate-800 mt-0.5">0 Debitur</h5>
+                            </div>
+                            <div class="border-r border-slate-200/50">
+                                <span class="text-[10px] uppercase font-bold text-slate-400">Rasio DPK (KOL 2)</span>
+                                <h5 id="smTotalDPK" class="text-sm font-extrabold text-amber-600 mt-0.5">0.00%</h5>
+                            </div>
+                            <div>
+                                <span class="text-[10px] uppercase font-bold text-slate-400">Rasio NPL (K3-5)</span>
+                                <h5 id="smTotalNPL" class="text-sm font-extrabold text-red-600 mt-0.5">0.00%</h5>
+                            </div>
+                        </div>
+
+                        <!-- Collectibility Tabs Menu -->
+                        <div class="border-b border-slate-200 bg-white px-6 no-print">
+                            <ul class="flex flex-wrap -mb-px text-xs font-semibold text-center text-slate-500" role="tablist">
+                                <li class="me-2">
+                                    <button onclick="switchTab('KOL1')" id="tabBtn-KOL1" class="p-4 border-b-2 border-blue-600 text-blue-600 active flex items-center gap-1.5 font-bold">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> KOL 1 (<span id="cKOL1">0</span>)
+                                    </button>
+                                </li>
+                                <li class="me-2">
+                                    <button onclick="switchTab('KOL2')" id="tabBtn-KOL2" class="p-4 border-b-2 border-transparent hover:text-slate-700 flex items-center gap-1.5 font-semibold">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> KOL 2 (<span id="cKOL2">0</span>)
+                                    </button>
+                                </li>
+                                <li class="me-2">
+                                    <button onclick="switchTab('KOL3')" id="tabBtn-KOL3" class="p-4 border-b-2 border-transparent hover:text-slate-700 flex items-center gap-1.5 font-semibold">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> KOL 3 (<span id="cKOL3">0</span>)
+                                    </button>
+                                </li>
+                                <li class="me-2">
+                                    <button onclick="switchTab('KOL4')" id="tabBtn-KOL4" class="p-4 border-b-2 border-transparent hover:text-slate-700 flex items-center gap-1.5 font-semibold">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-red-400"></span> KOL 4 (<span id="cKOL4">0</span>)
+                                    </button>
+                                </li>
+                                <li>
+                                    <button onclick="switchTab('KOL5')" id="tabBtn-KOL5" class="p-4 border-b-2 border-transparent hover:text-slate-700 flex items-center gap-1.5 font-semibold">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-red-700"></span> KOL 5 (<span id="cKOL5">0</span>)
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Nominative Inner Container -->
+                        <div class="p-6">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 no-print">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs bg-blue-50 text-blue-700 font-bold px-2.5 py-1 rounded-full border border-blue-100 flex items-center gap-1">
+                                        <i data-lucide="arrow-down-narrow-wide" class="w-3.5 h-3.5"></i>
+                                        Terurut OS Terbesar
+                                    </span>
+                                    <span class="text-xs text-slate-500" id="selectedTabSummary">Memproses data...</span>
+                                </div>
+                                <div class="flex gap-2 w-full sm:w-auto">
+                                    <button onclick="copyTableData('nominativeTableBody')" class="flex-1 sm:flex-none px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Data
+                                    </button>
+                                    <button onclick="window.print()" class="flex-1 sm:flex-none px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5">
+                                        <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak PDF
+                                    </button>
+                                    <button onclick="exportCurrentToCSV()" class="flex-1 sm:flex-none px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-all shadow-sm flex items-center justify-center gap-1.5">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor CSV
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Nominative Clean Layout for Print Heading -->
+                            <div class="hidden print:block mb-6 border-b-2 border-slate-300 pb-4">
+                                <h2 class="text-lg font-bold text-center uppercase tracking-wider text-slate-900">DAFTAR NOMINATIF REKENING PINJAMAN</h2>
+                                <h3 class="text-sm font-bold text-center text-slate-700 mt-1" id="printHeaderSubtitle">Mantri: -</h3>
+                                <p class="text-center text-[10px] text-slate-500 mt-1" id="printHeaderDate">Dicetak dari Monitoring Pinjaman Mantri Minasatene</p>
+                            </div>
+
+                            <!-- Responsive Table wrapper -->
+                            <div class="overflow-x-auto border border-slate-200 rounded-xl custom-scrollbar">
+                                <table class="w-full text-left text-xs border-collapse min-w-[900px]">
+                                    <thead class="bg-slate-50 border-b border-slate-200 font-bold uppercase tracking-wider text-slate-600">
+                                        <tr>
+                                            <th class="py-3 px-4 text-center">No</th>
+                                            <th class="py-3 px-4">No. Rekening</th>
+                                            <th class="py-3 px-4">Nama Debitur</th>
+                                            <th class="py-3 px-4 text-right">Plafon</th>
+                                            <th class="py-3 px-4 text-right bg-blue-50/50 font-extrabold text-blue-900">Outstanding (OS)</th>
+                                            <th class="py-3 px-4 text-right">Tunggakan Pokok</th>
+                                            <th class="py-3 px-4 text-right">Tunggakan Bunga</th>
+                                            <th class="py-3 px-4 text-center">Jatuh Tempo</th>
+                                            <th class="py-3 px-4 text-center">Tenor</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="nominativeTableBody" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                                        <!-- Generated Dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 3: DOWNGRADE ANALYSIS -->
+                <section id="view-downgrades" class="hidden space-y-6">
+                    <div class="bg-gradient-to-r from-amber-600 to-red-700 rounded-2xl p-6 text-white shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h3 class="text-xl font-bold">Analisis Penurunan Kualitas Kredit (Downgrade)</h3>
+                            <p id="badgeDowngradeSummary" class="text-xs text-amber-50 mt-1">Sistem membandingkan berkas Bulan Lalu vs Bulan Ini untuk menyajikan nominatif debitur yang kualitas kreditnya jebol.</p>
+                        </div>
+                        <div class="flex items-center gap-3 bg-white/15 p-2 rounded-xl border border-white/25">
+                            <label for="downgradeMantriFilter" class="text-xs font-bold text-white uppercase tracking-wider whitespace-nowrap">Sarin Mantri:</label>
+                            <select id="downgradeMantriFilter" onchange="renderDowngradesTabular()" class="bg-slate-900 text-white border border-slate-700 rounded-lg text-xs font-bold p-2 outline-none min-w-[180px]">
+                                <option value="ALL">-- SEMUA MANTRI --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Downgrade KPI Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total SML Baru (KOL 1 ➔ KOL 2)</p>
+                                <h4 id="kpiSmlDowngradeCount" class="text-xl font-black text-amber-600">0 Rekening</h4>
+                                <p id="kpiSmlDowngradeOS" class="text-xs text-slate-500 mt-0.5">Rp 0</p>
+                            </div>
+                            <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total NPL Baru (KOL 1-2 ➔ KOL 3-5)</p>
+                                <h4 id="kpiNplDowngradeCount" class="text-xl font-black text-red-600">0 Rekening</h4>
+                                <p id="kpiNplDowngradeOS" class="text-xs text-slate-500 mt-0.5">Rp 0</p>
+                            </div>
+                            <div class="p-3 bg-red-50 text-red-600 rounded-xl">
+                                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabular Nominative Lists -->
+                    <div class="grid grid-cols-1 gap-8">
+                        
+                        <!-- Downgrade DPK KOL 2 (SML Baru) -->
+                        <div class="bg-white rounded-2xl shadow-sm p-6 space-y-4 border border-slate-200">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                    Nominatif SML Baru (Turun dari KOL 1 ke KOL 2)
+                                </h4>
+                                <div class="flex gap-2">
+                                    <button onclick="copyTableData('smlDowngradeBody')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin SML
+                                    </button>
+                                    <button onclick="exportDowngradesCSV('SML')" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor SML
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto border border-slate-100 rounded-xl custom-scrollbar">
+                                <table class="w-full text-left text-xs border-collapse min-w-[900px]">
+                                    <thead class="bg-slate-50 border-b border-slate-100 font-bold uppercase tracking-wider text-slate-500">
+                                        <tr>
+                                            <th class="py-2.5 px-3 text-center">No</th>
+                                            <th class="py-2.5 px-3">No. Rekening</th>
+                                            <th class="py-2.5 px-3">Nama Debitur</th>
+                                            <th class="py-2.5 px-3 text-right">Plafon</th>
+                                            <th class="py-2.5 px-3 text-right text-amber-700">Outstanding (OS)</th>
+                                            <th class="py-2.5 px-3 text-right">Tunggakan Pokok</th>
+                                            <th class="py-2.5 px-3 text-right">Tunggakan Bunga</th>
+                                            <th class="py-2.5 px-3 text-center">Mutasi KOL</th>
+                                            <th class="py-2.5 px-3">Mantri Pengelola</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="smlDowngradeBody" class="divide-y divide-slate-50 text-slate-700">
+                                        <!-- Dynamic records -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Downgrade NPL KOL 3-5 (NPL Baru) -->
+                        <div class="bg-white rounded-2xl shadow-sm p-6 space-y-4 border border-slate-200">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"></span>
+                                    Nominatif NPL Baru (KOL 1/2 Jebol ke KOL 3/4/5)
+                                </h4>
+                                <div class="flex gap-2">
+                                    <button onclick="copyTableData('nplDowngradeBody')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin NPL
+                                    </button>
+                                    <button onclick="exportDowngradesCSV('NPL')" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor NPL
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto border border-slate-100 rounded-xl custom-scrollbar">
+                                <table class="w-full text-left text-xs border-collapse min-w-[900px]">
+                                    <thead class="bg-slate-50 border-b border-slate-100 font-bold uppercase tracking-wider text-slate-500">
+                                        <tr>
+                                            <th class="py-2.5 px-3 text-center">No</th>
+                                            <th class="py-2.5 px-3">No. Rekening</th>
+                                            <th class="py-2.5 px-3">Nama Debitur</th>
+                                            <th class="py-2.5 px-3 text-right">Plafon</th>
+                                            <th class="py-2.5 px-3 text-right text-red-700">Outstanding (OS)</th>
+                                            <th class="py-2.5 px-3 text-right">Tunggakan Pokok</th>
+                                            <th class="py-2.5 px-3 text-right">Tunggakan Bunga</th>
+                                            <th class="py-2.5 px-3 text-center">Mutasi KOL</th>
+                                            <th class="py-2.5 px-3">Mantri Pengelola</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="nplDowngradeBody" class="divide-y divide-slate-50 text-slate-700">
+                                        <!-- Dynamic records -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Toast Notification Popup -->
+    <div id="toastMessage" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastText">Data berhasil diproses!</span>
+    </div>
+
+    <script>
+        // Global Datastores
+        let currentMonthRecords = [];
+        let pastMonthRecords = [];
+        
+        let groupedData = {}; // keyed by Mantri (for current month dashboard)
+        let pastGroupedData = {}; // keyed by Mantri (for past month)
+        
+        let totalStats = {
+            outstanding: 0,
+            plafon: 0,
+            debiturCount: 0,
+            nplOutstanding: 0,
+            dpkOutstanding: 0,
+            kols: { KOL1: 0, KOL2: 0, KOL3: 0, KOL4: 0, KOL5: 0 }
+        };
+
+        let pastStats = {
+            outstanding: 0,
+            debiturCount: 0,
+            nplOutstanding: 0,
+            dpkOutstanding: 0
+        };
+
+        // Downgrade Analysis datastores
+        let detailedDowngrades = [];
+
+        let currentMantri = "";
+        let currentKolTab = "KOL1";
+        let myPieChart = null;
+
+        // On Document Load
+        window.addEventListener('DOMContentLoaded', () => {
+            const isLoggedIn = sessionStorage.getItem('isLoggedIn');
+            if (isLoggedIn === 'true') {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('appContainer').classList.remove('hidden');
+            }
+            lucide.createIcons();
+        });
+
+        // Login Handler
+        function handleLogin(event) {
+            event.preventDefault();
+            const user = document.getElementById('loginUser').value;
+            const pass = document.getElementById('loginPass').value;
+            const errorAlert = document.getElementById('loginErrorAlert');
+
+            if (user === '5009' && pass === '2026') {
+                errorAlert.classList.add('hidden');
+                sessionStorage.setItem('isLoggedIn', 'true');
+                
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('appContainer').classList.remove('hidden');
+                lucide.createIcons();
+                showToast("Login Berhasil! Selamat datang di sistem.");
+            } else {
+                errorAlert.classList.remove('hidden');
+                showToast("User ID atau Password salah!");
+            }
+        }
+
+        // Logout Handler
+        function handleLogout() {
+            sessionStorage.removeItem('isLoggedIn');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('appContainer').classList.add('hidden');
+            document.getElementById('loginUser').value = '';
+            document.getElementById('loginPass').value = '';
+            document.getElementById('loginErrorAlert').classList.add('hidden');
+            showToast("Anda telah keluar dari sistem.");
+            lucide.createIcons();
+        }
+
+        // View Router Switcher
+        function switchView(viewId) {
+            const views = ['uploadCenter', 'dashboard', 'downgrades'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                const menuBtn = document.getElementById(`menu-${v}`);
+                if (v === viewId) {
+                    el.classList.remove('hidden');
+                    menuBtn.className = "w-full flex items-center gap-3 px-4 py-3 text-sm font-bold rounded-xl transition-all bg-slate-800 text-white shadow-inner";
+                } else {
+                    el.classList.add('hidden');
+                    menuBtn.className = "w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all text-slate-300 hover:bg-slate-800 hover:text-white";
+                }
+            });
+
+            // Set Header view title dynamically
+            const viewTitles = {
+                'uploadCenter': 'Upload Center Data LW321',
+                'dashboard': 'Dashboard Kinerja Pinjaman Mantri',
+                'downgrades': 'Analisis Penurunan Kualitas Kredit'
+            };
+            document.getElementById('viewTitle').innerText = viewTitles[viewId];
+            lucide.createIcons();
+        }
+
+        // Entry File Upload Handler
+        function handleFileUpload(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            const extension = file.name.split('.').pop().toLowerCase();
+
+            document.getElementById('errorAlert').classList.add('hidden');
+
+            if (extension === 'xlsx' || extension === 'xls') {
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const rawJson = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+                        
+                        parseTabularRows(rawJson, type, file.name);
+                    } catch (err) {
+                        showProcessError(`Kesalahan parsing berkas Excel (${file.name}): ` + err.message);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (extension === 'csv') {
+                reader.onload = function(e) {
+                    try {
+                        const text = e.target.result;
+                        const rows = text.split(/\r?\n/).map(line => parseCsvLineString(line));
+                        parseTabularRows(rows, type, file.name);
+                    } catch (err) {
+                        showProcessError(`Kesalahan parsing CSV (${file.name}): ` + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            } else {
+                showProcessError("Ekstensi berkas tidak valid! Hanya mendukung file .xlsx, .xls, atau .csv.");
+            }
+        }
+
+        // Helper to securely parse CSV line
+        function parseCsvLineString(line) {
+            const cells = [];
+            let current = "";
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    cells.push(current.trim());
+                    current = "";
+                } else {
+                    current += char;
+                }
+            }
+            cells.push(current.trim());
+            return cells;
+        }
+
+        function parseTabularRows(rawRows, type, fileName) {
+            if (rawRows.length < 2) {
+                showProcessError("Jumlah baris data terlalu sedikit. File tidak valid.");
+                return;
+            }
+
+            // Find Header Row
+            let headerIndex = -1;
+            let headers = [];
+            for (let i = 0; i < rawRows.length; i++) {
+                const rowStr = rawRows[i].map(c => String(c).toUpperCase()).join('|');
+                if (rowStr.includes('NOMOR_REKENING') || rowStr.includes('PN PENGELOLA SINGLEPN') || rowStr.includes('NAMA_DEBITUR')) {
+                    headerIndex = i;
+                    headers = rawRows[i].map(h => String(h).toUpperCase().trim());
+                    break;
+                }
+            }
+
+            if (headerIndex === -1) {
+                showProcessError(`Gagal mendeteksi header kolom pada berkas ${fileName}. Pastikan terdapat kolom 'PN PENGELOLA SINGLEPN' atau 'NOMOR_REKENING'.`);
+                return;
+            }
+
+            // Map Column indices
+            const idxNorek = headers.indexOf('NOMOR_REKENING');
+            const idxNama = headers.indexOf('NAMA_DEBITUR');
+            const idxOS = headers.indexOf('BALANCE DALAM IDR');
+            const idxPlafon = headers.indexOf('PLAFON');
+            const idxKol = headers.indexOf('KOL_ADK');
+            const idxMantri = headers.indexOf('PN PENGELOLA SINGLEPN');
+            const idxTunggakanPokok = headers.indexOf('TUNGGAKAN POKOK');
+            const idxTunggakanBunga = headers.indexOf('TUNGGAKAN BUNGA');
+            const idxJatuhTempo = headers.indexOf('TGL JATUH TEMPO');
+            const idxTenor = headers.indexOf('JANGKA WAKTU');
+
+            if (idxNorek === -1 || idxNama === -1 || idxOS === -1 || idxMantri === -1) {
+                showProcessError("Kolom mandatory ('NOMOR_REKENING', 'NAMA_DEBITUR', 'BALANCE DALAM IDR', atau 'PN PENGELOLA SINGLEPN') tidak ditemukan.");
+                return;
+            }
+
+            const cleanRecords = [];
+
+            // Extract each row
+            for (let i = headerIndex + 1; i < rawRows.length; i++) {
+                const cols = rawRows[i];
+                if (!cols || cols.length === 0) continue;
+
+                const norek = String(cols[idxNorek]).trim();
+                if (!norek || norek === "" || norek === "undefined" || norek === "-") continue;
+
+                const nama = cols[idxNama] ? String(cols[idxNama]).trim() : "TANPA NAMA";
+                const os = cleanCurrencyValue(cols[idxOS]);
+                const plafon = idxPlafon !== -1 ? cleanCurrencyValue(cols[idxPlafon]) : os;
+                
+                let kolVal = 1;
+                if (idxKol !== -1) {
+                    const parsedKol = parseInt(String(cols[idxKol]).match(/\d/)?.[0] || "1");
+                    if (!isNaN(parsedKol) && parsedKol >= 1 && parsedKol <= 5) {
+                        kolVal = parsedKol;
+                    }
+                }
+
+                let mantriName = cols[idxMantri] ? String(cols[idxMantri]).trim().toUpperCase() : "TANPA MANTRI";
+                mantriName = mantriName.replace(/^-\s*|\s*-\s*$/g, '');
+                if (mantriName === "" || mantriName === "-") mantriName = "TANPA MANTRI";
+
+                const tPokok = idxTunggakanPokok !== -1 ? cleanCurrencyValue(cols[idxTunggakanPokok]) : 0;
+                const tBunga = idxTunggakanBunga !== -1 ? cleanCurrencyValue(cols[idxTunggakanBunga]) : 0;
+                const jatuhTempo = idxJatuhTempo !== -1 ? String(cols[idxJatuhTempo]).trim() : "-";
+                const tenor = idxTenor !== -1 ? String(cols[idxTenor]).trim() : "-";
+
+                cleanRecords.push({
+                    norek,
+                    nama,
+                    plafon,
+                    os,
+                    kol: kolVal,
+                    mantri: mantriName,
+                    tunggakanPokok: tPokok,
+                    tunggakanBunga: tBunga,
+                    jatuhTempo,
+                    tenor
+                });
+            }
+
+            if (cleanRecords.length === 0) {
+                showProcessError("Tidak ada baris data debitur valid yang terbaca.");
+                return;
+            }
+
+            // Save records into global datastore
+            if (type === 'current') {
+                currentMonthRecords = cleanRecords;
+                document.getElementById('statusCurrent').classList.remove('hidden');
+                document.getElementById('statusCurrentText').innerText = `Data Bulan Ini: ${cleanRecords.length} Debitur Berhasil Dimuat`;
+            } else {
+                pastMonthRecords = cleanRecords;
+                document.getElementById('statusPast').classList.remove('hidden');
+                document.getElementById('statusPastText').innerText = `Data Bulan Lalu: ${cleanRecords.length} Debitur Berhasil Dimuat`;
+            }
+
+            showToast(`Berkas ${fileName} berhasil diproses.`);
+            
+            // Execute global calculations if current month exists
+            if (currentMonthRecords.length > 0) {
+                processAndRenderAllMetrics();
+            }
+        }
+
+        // Sanitizing helper function
+        function cleanCurrencyValue(val) {
+            if (val === undefined || val === null) return 0;
+            const cleaned = String(val).replace(/[^0-9.-]/g, '');
+            const num = parseFloat(cleaned);
+            return isNaN(num) ? 0 : num;
+        }
+
+        // Error message wrapper
+        function showProcessError(msg) {
+            const errEl = document.getElementById('errorAlert');
+            const errMsg = document.getElementById('errorMessage');
+            errEl.classList.remove('hidden');
+            errMsg.innerText = msg;
+            showToast("Kesalahan terjadi saat memproses file!", false);
+        }
+
+        function processAndRenderAllMetrics() {
+            // Reset Current Stats structures
+            totalStats = {
+                outstanding: 0,
+                plafon: 0,
+                debiturCount: currentMonthRecords.length,
+                nplOutstanding: 0,
+                dpkOutstanding: 0,
+                kols: { KOL1: 0, KOL2: 0, KOL3: 0, KOL4: 0, KOL5: 0 }
+            };
+            groupedData = {};
+
+            // Accumulate Current Metrics
+            currentMonthRecords.forEach(rec => {
+                totalStats.outstanding += rec.os;
+                totalStats.plafon += rec.plafon;
+                totalStats.kols[`KOL${rec.kol}`] += rec.os;
+
+                if (rec.kol === 2) {
+                    totalStats.dpkOutstanding += rec.os;
+                } else if (rec.kol >= 3) {
+                    totalStats.nplOutstanding += rec.os;
+                }
+
+                // Group by Mantri
+                if (!groupedData[rec.mantri]) {
+                    groupedData[rec.mantri] = {
+                        name: rec.mantri,
+                        totalOS: 0,
+                        totalPlafon: 0,
+                        debiturs: 0,
+                        kols: { KOL1: [], KOL2: [], KOL3: [], KOL4: [], KOL5: [] },
+                        nplOutstanding: 0,
+                        dpkOutstanding: 0
+                    };
+                }
+                const g = groupedData[rec.mantri];
+                g.totalOS += rec.os;
+                g.totalPlafon += rec.plafon;
+                g.debiturs++;
+                g.kols[`KOL${rec.kol}`].push(rec);
+
+                if (rec.kol === 2) {
+                    g.dpkOutstanding += rec.os;
+                } else if (rec.kol >= 3) {
+                    g.nplOutstanding += rec.os;
+                }
+            });
+
+            // Sort Nominatives in groupedData descending by outstanding
+            for (const mantriKey in groupedData) {
+                const m = groupedData[mantriKey];
+                for (let k = 1; k <= 5; k++) {
+                    m.kols[`KOL${k}`].sort((a, b) => b.os - a.os);
+                }
+            }
+
+            // Accumulate Past Metrics (if exists)
+            pastStats = { outstanding: 0, debiturCount: 0, nplOutstanding: 0, dpkOutstanding: 0 };
+            pastGroupedData = {};
+
+            if (pastMonthRecords.length > 0) {
+                pastStats.debiturCount = pastMonthRecords.length;
+                pastMonthRecords.forEach(rec => {
+                    pastStats.outstanding += rec.os;
+                    if (rec.kol === 2) pastStats.dpkOutstanding += rec.os;
+                    else if (rec.kol >= 3) pastStats.nplOutstanding += rec.os;
+
+                    if (!pastGroupedData[rec.mantri]) {
+                        pastGroupedData[rec.mantri] = { totalOS: 0, debiturs: 0, dpkOutstanding: 0, nplOutstanding: 0 };
+                    }
+                    const pg = pastGroupedData[rec.mantri];
+                    pg.totalOS += rec.os;
+                    pg.debiturs++;
+                    if (rec.kol === 2) pg.dpkOutstanding += rec.os;
+                    else if (rec.kol >= 3) pg.nplOutstanding += rec.os;
+                });
+            }
+
+            // Perform Downgrade Mapping Analysis
+            computeDowngradeAnalysis();
+
+            // Render Views
+            renderDashboardMainView();
+            populateMantriFilterDropdown();
+
+            // Auto-switch to Dashboard once data processed successfully
+            switchView('dashboard');
+        }
+
+        function computeDowngradeAnalysis() {
+            detailedDowngrades = [];
+            
+            // Build the Mantri filter selector inside downgrade view
+            const downFilter = document.getElementById('downgradeMantriFilter');
+            downFilter.innerHTML = '<option value="ALL">-- SEMUA MANTRI --</option>';
+
+            if (pastMonthRecords.length === 0 || currentMonthRecords.length === 0) {
+                document.getElementById('badgeDowngradeCount').classList.add('hidden');
+                document.getElementById('badgeDowngradeSummary').innerText = "Belum Ada Data Pembanding";
+                document.getElementById('smlDowngradeBody').innerHTML = `<tr><td colspan="9" class="py-4 text-center text-slate-400">Silakan unggah berkas Bulan Lalu di Upload Center untuk analisis downgrade.</td></tr>`;
+                document.getElementById('nplDowngradeBody').innerHTML = `<tr><td colspan="9" class="py-4 text-center text-slate-400">Silakan unggah berkas Bulan Lalu di Upload Center untuk analisis downgrade.</td></tr>`;
+                
+                document.getElementById('kpiSmlDowngradeCount').innerText = "0 Rekening";
+                document.getElementById('kpiSmlDowngradeOS').innerText = "Rp 0";
+                document.getElementById('kpiNplDowngradeCount').innerText = "0 Rekening";
+                document.getElementById('kpiNplDowngradeOS').innerText = "Rp 0";
+                return;
+            }
+
+            // Create lookup map of past month
+            const pastLookup = {};
+            pastMonthRecords.forEach(p => {
+                pastLookup[p.norek] = p;
+            });
+
+            // Extract all unique Mantris from currentMonthRecords for filter dropdown
+            const uniqueMantris = [...new Set(currentMonthRecords.map(item => item.mantri))].sort();
+            uniqueMantris.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.innerText = m;
+                downFilter.appendChild(opt);
+            });
+
+            // Compare MoM to capture exact SML and NPL downgrades
+            currentMonthRecords.forEach(c => {
+                const p = pastLookup[c.norek];
+                if (p) {
+                    // Downgrade SML: Past KOL = 1, Current KOL = 2
+                    if (p.kol === 1 && c.kol === 2) {
+                        detailedDowngrades.push({ rec: c, pastKol: p.kol, type: 'SML' });
+                    }
+                    // Downgrade NPL: Past KOL <= 2, Current KOL >= 3
+                    else if (p.kol <= 2 && c.kol >= 3) {
+                        detailedDowngrades.push({ rec: c, pastKol: p.kol, type: 'NPL' });
+                    }
+                }
+            });
+
+            // Trigger sorted rendering of the lists
+            renderDowngradesTabular();
+        }
+
+        function renderDowngradesTabular() {
+            const filterVal = document.getElementById('downgradeMantriFilter').value;
+            const smlTbody = document.getElementById('smlDowngradeBody');
+            const nplTbody = document.getElementById('nplDowngradeBody');
+
+            smlTbody.innerHTML = "";
+            nplTbody.innerHTML = "";
+
+            // Filter by selected Mantri if needed
+            let filteredList = detailedDowngrades;
+            if (filterVal !== "ALL") {
+                filteredList = detailedDowngrades.filter(d => d.rec.mantri === filterVal);
+            }
+
+            // Separate SML and NPL groups
+            const smlGroup = filteredList.filter(d => d.type === 'SML').map(d => d.rec);
+            const nplGroup = filteredList.filter(d => d.type === 'NPL').map(d => d.rec);
+
+            // Sort both descending by Outstanding
+            smlGroup.sort((a, b) => b.os - a.os);
+            nplGroup.sort((a, b) => b.os - a.os);
+
+            // Calculate KPIs for current filter view
+            const smlCount = smlGroup.length;
+            const smlSumOS = smlGroup.reduce((sum, item) => sum + item.os, 0);
+            
+            const nplCount = nplGroup.length;
+            const nplSumOS = nplGroup.reduce((sum, item) => sum + item.os, 0);
+
+            // Populate the UI badges & cards
+            document.getElementById('kpiSmlDowngradeCount').innerText = `${smlCount} Rekening`;
+            document.getElementById('kpiSmlDowngradeOS').innerText = formatIDR(smlSumOS);
+            document.getElementById('kpiNplDowngradeCount').innerText = `${nplCount} Rekening`;
+            document.getElementById('kpiNplDowngradeOS').innerText = formatIDR(nplSumOS);
+
+            const totalDowngrades = detailedDowngrades.length;
+            const badge = document.getElementById('badgeDowngradeCount');
+            if (totalDowngrades > 0) {
+                badge.innerText = totalDowngrades;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            document.getElementById('badgeDowngradeSummary').innerText = `${totalDowngrades} Rekening Mengalami Downgrade (Semua Mantri)`;
+
+            // Render SML Baru Rows
+            if (smlGroup.length === 0) {
+                smlTbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-emerald-600 font-semibold bg-emerald-50/20">Bagus! Tidak ada debitur KOL 1 downgrade ke KOL 2 SML.</td></tr>`;
+            } else {
+                smlGroup.forEach((c, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 transition-colors";
+                    tr.innerHTML = `
+                        <td class="py-3 px-3 text-center font-bold text-slate-400">${idx + 1}</td>
+                        <td class="py-3 px-3 font-mono font-bold text-slate-500">${c.norek}</td>
+                        <td class="py-3 px-3 font-bold text-slate-800">${c.nama}</td>
+                        <td class="py-3 px-3 text-right text-slate-600">${formatIDR(c.plafon)}</td>
+                        <td class="py-3 px-3 text-right font-extrabold text-amber-600 bg-amber-50/20">${formatIDR(c.os)}</td>
+                        <td class="py-3 px-3 text-right text-red-500 font-medium">${c.tunggakanPokok > 0 ? formatIDR(c.tunggakanPokok) : '-'}</td>
+                        <td class="py-3 px-3 text-right text-red-500 font-medium">${c.tunggakanBunga > 0 ? formatIDR(c.tunggakanBunga) : '-'}</td>
+                        <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 bg-amber-100 text-amber-700 font-bold rounded-lg text-[10px]">KOL 1 ➔ KOL 2</span></td>
+                        <td class="py-3 px-3 font-semibold text-slate-600">${c.mantri}</td>
+                    `;
+                    smlTbody.appendChild(tr);
+                });
+            }
+
+            // Render NPL Baru Rows
+            if (nplGroup.length === 0) {
+                nplTbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-emerald-600 font-semibold bg-emerald-50/20">Bagus! Tidak ada debitur KOL 1/2 downgrade ke KOL 3-5 NPL.</td></tr>`;
+            } else {
+                nplGroup.forEach((c, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 transition-colors";
+                    tr.innerHTML = `
+                        <td class="py-3 px-3 text-center font-bold text-slate-400">${idx + 1}</td>
+                        <td class="py-3 px-3 font-mono font-bold text-slate-500">${c.norek}</td>
+                        <td class="py-3 px-3 font-bold text-slate-800">${c.nama}</td>
+                        <td class="py-3 px-3 text-right text-slate-600">${formatIDR(c.plafon)}</td>
+                        <td class="py-3 px-3 text-right font-extrabold text-red-600 bg-red-50/20">${formatIDR(c.os)}</td>
+                        <td class="py-3 px-3 text-right text-red-500 font-medium">${c.tunggakanPokok > 0 ? formatIDR(c.tunggakanPokok) : '-'}</td>
+                        <td class="py-3 px-3 text-right text-red-500 font-medium">${c.tunggakanBunga > 0 ? formatIDR(c.tunggakanBunga) : '-'}</td>
+                        <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 bg-red-100 text-red-700 font-bold rounded-lg text-[10px]">KOL ➔ KOL ${c.kol}</span></td>
+                        <td class="py-3 px-3 font-semibold text-slate-600">${c.mantri}</td>
+                    `;
+                    nplTbody.appendChild(tr);
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        function exportDowngradesCSV(type) {
+            const filterVal = document.getElementById('downgradeMantriFilter').value;
+            let filteredList = detailedDowngrades.filter(d => d.type === type);
+            
+            if (filterVal !== "ALL") {
+                filteredList = filteredList.filter(d => d.rec.mantri === filterVal);
+            }
+
+            if (filteredList.length === 0) {
+                showToast("Tidak ada data downgrade untuk diekspor!", false);
+                return;
+            }
+
+            const header = ["No", "No Rekening", "Nama Debitur", "Plafon", "Outstanding", "Tunggakan Pokok", "Tunggakan Bunga", "KOL Baru", "Pengelola/Mantri"];
+            
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF" 
+                + header.join(",") + "\n"
+                + filteredList.map((item, index) => [
+                    index + 1,
+                    `"${item.rec.norek}"`,
+                    `"${item.rec.nama.replace(/"/g, '""')}"`,
+                    item.rec.plafon,
+                    item.rec.os,
+                    item.rec.tunggakanPokok,
+                    item.rec.tunggakanBunga,
+                    `"KOL ${item.rec.kol}"`,
+                    `"${item.rec.mantri}"`
+                ].join(",")).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            
+            const sanitizedName = filterVal.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            link.setAttribute("download", `nominatif_downgrade_${type.toLowerCase()}_${sanitizedName}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Ekspor CSV ${type} berhasil diunduh.`);
+        }
+
+        // Main KPI Updater
+        function renderDashboardMainView() {
+            // Populate Main Global Cards
+            document.getElementById('kpiTotalOS').innerText = formatIDR(totalStats.outstanding);
+            document.getElementById('kpiTotalDebitur').innerText = totalStats.debiturCount.toLocaleString('id-ID');
+            document.getElementById('kpiTotalDPK').innerText = formatIDR(totalStats.dpkOutstanding);
+            document.getElementById('kpiTotalNPL').innerText = formatIDR(totalStats.nplOutstanding);
+
+            // Compute delta MoM
+            renderDeltaMetric('momOS', totalStats.outstanding, pastStats.outstanding, 'IDR');
+            renderDeltaMetric('momDebitur', totalStats.debiturCount, pastStats.debiturCount, 'count');
+            renderDeltaMetric('momDPK', totalStats.dpkOutstanding, pastStats.dpkOutstanding, 'IDR', true);
+            renderDeltaMetric('momNPL', totalStats.nplOutstanding, pastStats.nplOutstanding, 'IDR', true);
+
+            // Redraw charts
+            renderCollectibilityChart();
+
+            // Populate Leaders Table
+            renderLeaderboardTable();
+        }
+
+        // Helper to output delta values elegantly with colors
+        function renderDeltaMetric(elementId, current, past, type, isRiskMetric = false) {
+            const el = document.getElementById(elementId);
+            if (!pastMonthRecords.length) {
+                el.innerHTML = `<span class="text-slate-400">Belum ada pembanding</span>`;
+                return;
+            }
+
+            const diff = current - past;
+            const pct = past > 0 ? (diff / past) * 100 : 0;
+            const direction = diff >= 0 ? "▲" : "▼";
+            
+            let displayVal = type === 'IDR' ? formatIDRShort(Math.abs(diff)) : Math.abs(diff).toLocaleString('id-ID');
+
+            // Set Color Class
+            let colorClass = "text-emerald-600"; // default positive condition (OS up)
+            if (isRiskMetric) {
+                // If DPK/NPL goes down (diff < 0), it's green, else red
+                colorClass = diff <= 0 ? "text-emerald-600" : "text-red-600";
+            } else {
+                // For general assets / debtors, up is green, down is red (or gray for neutral)
+                colorClass = diff >= 0 ? "text-emerald-600" : "text-red-500";
+            }
+
+            el.innerHTML = `
+                <span class="${colorClass} font-bold flex items-center gap-0.5">
+                    ${direction} ${pct.toFixed(2)}% (${displayVal})
+                </span>
+                <span class="text-[9px] text-slate-400">MoM</span>
+            `;
+        }
+
+        // Render Doughnut Chart
+        function renderCollectibilityChart() {
+            const ctx = document.getElementById('chartCollectibility').getContext('2d');
+            if (myPieChart) myPieChart.destroy();
+
+            const dataValues = [
+                totalStats.kols.KOL1,
+                totalStats.kols.KOL2,
+                totalStats.kols.KOL3,
+                totalStats.kols.KOL4,
+                totalStats.kols.KOL5
+            ];
+
+            const colors = ['#10b981', '#fbbf24', '#f97316', '#ef4444', '#991b1b'];
+
+            myPieChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['KOL 1', 'KOL 2', 'KOL 3', 'KOL 4', 'KOL 5'],
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: colors,
+                        borderColor: '#ffffff',
+                        borderWidth: 1.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    cutout: '70%'
+                }
+            });
+
+            // Set legends
+            const legendContainer = document.getElementById('chartLegend');
+            legendContainer.innerHTML = "";
+            const labels = ['KOL 1 - Lancar', 'KOL 2 - DPK', 'KOL 3 - KL', 'KOL 4 - Diragukan', 'KOL 5 - Macet'];
+
+            for (let i = 0; i < 5; i++) {
+                const v = dataValues[i];
+                const pct = totalStats.outstanding > 0 ? (v / totalStats.outstanding) * 100 : 0;
+                legendContainer.innerHTML += `
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${colors[i]}"></span>
+                            <span>${labels[i]}</span>
+                        </div>
+                        <span class="font-bold text-slate-700">${formatIDRShort(v)} (${pct.toFixed(1)}%)</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Populate Leaders Table
+        function renderLeaderboardTable() {
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = "";
+
+            const sortedMantri = Object.values(groupedData).sort((a, b) => b.totalOS - a.totalOS);
+
+            sortedMantri.forEach(m => {
+                const pastGroup = pastGroupedData[m.name];
+                
+                // OS comparison indicators
+                let osIndicator = "";
+                if (pastGroup) {
+                    const diff = m.totalOS - pastGroup.totalOS;
+                    const sign = diff >= 0 ? "▲" : "▼";
+                    const color = diff >= 0 ? "text-emerald-600" : "text-red-500";
+                    osIndicator = `<span class="${color} text-[10px] font-bold block">${sign} ${formatIDRShort(Math.abs(diff))}</span>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 cursor-pointer transition-all";
+                tr.onclick = () => {
+                    document.getElementById('mantriFilter').value = m.name;
+                    renderMantriDetails();
+                    document.getElementById('mantriFilter').scrollIntoView({ behavior: 'smooth' });
+                };
+
+                tr.innerHTML = `
+                    <td class="py-3 px-3 font-bold text-blue-600 hover:underline max-w-[140px] truncate">${m.name}</td>
+                    <td class="py-3 px-3 text-right font-semibold text-slate-600">${m.debiturs}</td>
+                    <td class="py-3 px-3 text-right font-extrabold text-slate-800">
+                        ${formatIDRShort(m.totalOS)}
+                        ${osIndicator}
+                    </td>
+                    <td class="py-3 px-3 text-right font-semibold text-amber-600">${formatIDRShort(m.dpkOutstanding)}</td>
+                    <td class="py-3 px-3 text-right font-bold text-red-600">${formatIDRShort(m.nplOutstanding)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Populate filter drop down
+        function populateMantriFilterDropdown() {
+            const select = document.getElementById('mantriFilter');
+            select.innerHTML = "";
+
+            const sortedMantri = Object.keys(groupedData).sort();
+            sortedMantri.forEach(mName => {
+                const opt = document.createElement('option');
+                opt.value = mName;
+                opt.innerText = mName;
+                select.appendChild(opt);
+            });
+
+            if (sortedMantri.length > 0) {
+                currentMantri = sortedMantri[0];
+                renderMantriDetails();
+            }
+        }
+
+        // Render selected Mantri Details
+        function renderMantriDetails() {
+            currentMantri = document.getElementById('mantriFilter').value;
+            const data = groupedData[currentMantri];
+            if (!data) return;
+
+            // Render mini KPI indicators
+            document.getElementById('smTotalOS').innerText = formatIDR(data.totalOS);
+            document.getElementById('smTotalDeb').innerText = `${data.debiturs} Debitur`;
+            
+            const dpkRatio = data.totalOS > 0 ? (data.dpkOutstanding / data.totalOS) * 100 : 0;
+            document.getElementById('smTotalDPK').innerText = `${dpkRatio.toFixed(2)}%`;
+            
+            const nplRatio = data.totalOS > 0 ? (data.nplOutstanding / data.totalOS) * 100 : 0;
+            document.getElementById('smTotalNPL').innerText = `${nplRatio.toFixed(2)}%`;
+
+            // Tab badge indicators count
+            document.getElementById('cKOL1').innerText = data.kols.KOL1.length;
+            document.getElementById('cKOL2').innerText = data.kols.KOL2.length;
+            document.getElementById('cKOL3').innerText = data.kols.KOL3.length;
+            document.getElementById('cKOL4').innerText = data.kols.KOL4.length;
+            document.getElementById('cKOL5').innerText = data.kols.KOL5.length;
+
+            // Fallback tab selector if chosen empty tab
+            if (data.kols[currentKolTab].length === 0) {
+                let fallback = "KOL1";
+                for (let i = 1; i <= 5; i++) {
+                    if (data.kols[`KOL${i}`].length > 0) {
+                        fallback = `KOL${i}`;
+                        break;
+                    }
+                }
+                switchTab(fallback);
+            } else {
+                switchTab(currentKolTab);
+            }
+        }
+
+        // Tab switcher inside Nominative area
+        function switchTab(tabKey) {
+            currentKolTab = tabKey;
+            
+            // Set Tab styles
+            for (let i = 1; i <= 5; i++) {
+                const el = document.getElementById(`tabBtn-KOL${i}`);
+                if (`KOL${i}` === tabKey) {
+                    el.className = "p-4 border-b-2 border-blue-600 text-blue-600 active flex items-center gap-1.5 font-bold";
+                } else {
+                    el.className = "p-4 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-1.5 font-semibold";
+                }
+            }
+
+            renderNominativeTable();
+        }
+
+        // Render Nominative Table
+        function renderNominativeTable() {
+            const data = groupedData[currentMantri];
+            const tbody = document.getElementById('nominativeTableBody');
+            tbody.innerHTML = "";
+
+            if (!data) return;
+
+            const list = data.kols[currentKolTab]; // Sorted descending
+            const totalOS = list.reduce((sum, item) => sum + item.os, 0);
+
+            // Print layouts binding
+            document.getElementById('printHeaderSubtitle').innerText = `Mantri: ${currentMantri} | ${currentKolTab}`;
+            document.getElementById('printHeaderDate').innerText = `Dicetak tanggal: ${new Date().toLocaleDateString('id-ID')} | Total OS: ${formatIDR(totalOS)}`;
+
+            document.getElementById('selectedTabSummary').innerText = `Total Outstanding di ${currentKolTab}: ${formatIDR(totalOS)}`;
+
+            if (list.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="py-12 text-center text-slate-400 font-semibold">
+                            <i data-lucide="database" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                            Tidak ada debitur terdaftar dalam Kolektibilitas ini.
+                        </td>
+                    </tr>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            list.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+
+                // Visual highlighted indicators
+                const isArrears = item.tunggakanPokok > 0 || item.tunggakanBunga > 0;
+                const rowBg = isArrears ? "bg-red-50/20" : "";
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-bold text-slate-400 ${rowBg}">${idx + 1}</td>
+                    <td class="py-3 px-4 font-mono font-bold text-slate-500 ${rowBg}">${item.norek}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 ${rowBg}">${item.nama}</td>
+                    <td class="py-3 px-4 text-right ${rowBg}">${formatIDR(item.plafon)}</td>
+                    <td class="py-3 px-4 text-right bg-blue-50/30 font-extrabold text-blue-950">${formatIDR(item.os)}</td>
+                    <td class="py-3 px-4 text-right text-red-600 ${rowBg}">${item.tunggakanPokok > 0 ? formatIDR(item.tunggakanPokok) : '-'}</td>
+                    <td class="py-3 px-4 text-right text-red-600 ${rowBg}">${item.tunggakanBunga > 0 ? formatIDR(item.tunggakanBunga) : '-'}</td>
+                    <td class="py-3 px-4 text-center text-slate-500 ${rowBg}">${item.jatuhTempo}</td>
+                    <td class="py-3 px-4 text-center text-slate-500 ${rowBg}">${item.tenor}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        // Universal Clipboard copy function (supports multi-table)
+        function copyTableData(elementId) {
+            let list = [];
+            
+            if (elementId === 'nominativeTableBody') {
+                const data = groupedData[currentMantri];
+                if (!data) return;
+                list = data.kols[currentKolTab];
+            } else if (elementId === 'smlDowngradeBody') {
+                const filterVal = document.getElementById('downgradeMantriFilter').value;
+                let group = detailedDowngrades.filter(d => d.type === 'SML');
+                if (filterVal !== "ALL") {
+                    group = group.filter(d => d.rec.mantri === filterVal);
+                }
+                list = group.map(d => d.rec);
+            } else if (elementId === 'nplDowngradeBody') {
+                const filterVal = document.getElementById('downgradeMantriFilter').value;
+                let group = detailedDowngrades.filter(d => d.type === 'NPL');
+                if (filterVal !== "ALL") {
+                    group = group.filter(d => d.rec.mantri === filterVal);
+                }
+                list = group.map(d => d.rec);
+            }
+
+            if (list.length === 0) {
+                showToast("Tidak ada data untuk disalin!", false);
+                return;
+            }
+
+            let textStr = "No\tNo. Rekening\tNama Debitur\tPlafon\tOutstanding\tTunggakan Pokok\tTunggakan Bunga\tJatuh Tempo\tTenor\n";
+            list.forEach((item, index) => {
+                textStr += `${index + 1}\t${item.norek}\t${item.nama}\t${item.plafon}\t${item.os}\t${item.tunggakanPokok}\t${item.tunggakanBunga}\t${item.jatuhTempo}\t${item.tenor}\n`;
+            });
+
+            const txt = document.createElement('textarea');
+            txt.value = textStr;
+            document.body.appendChild(txt);
+            txt.select();
+            document.execCommand('copy');
+            document.body.removeChild(txt);
+
+            showToast("Data Nominatif berhasil disalin ke clipboard!");
+        }
+
+        // CSV Downloader exporter
+        function exportCurrentToCSV() {
+            const data = groupedData[currentMantri];
+            if (!data) return;
+            const list = data.kols[currentKolTab];
+            if (list.length === 0) {
+                showToast("Tidak ada data untuk diunduh!", false);
+                return;
+            }
+
+            const header = ["No", "No Rekening", "Nama Debitur", "Plafon", "Outstanding", "Tunggakan Pokok", "Tunggakan Bunga", "Jatuh Tempo", "Tenor"];
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF" 
+                + header.join(",") + "\n"
+                + list.map((item, index) => [
+                    index + 1,
+                    `"${item.norek}"`,
+                    `"${item.nama.replace(/"/g, '""')}"`,
+                    item.plafon,
+                    item.os,
+                    item.tunggakanPokok,
+                    item.tunggakanBunga,
+                    `"${item.jatuhTempo}"`,
+                    `"${item.tenor}"`
+                ].join(",")).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            
+            const sanitizedName = currentMantri.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            link.setAttribute("download", `nominatif_${sanitizedName}_${currentKolTab.toLowerCase()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Ekspor CSV berhasil diunduh.");
+        }
+
+        // Formatting utilities
+        function formatIDR(val) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(val);
+        }
+
+        // Short scale formatter
+        function formatIDRShort(val) {
+            if (val >= 1e9) {
+                return 'Rp ' + (val / 1e9).toFixed(2) + ' M';
+            } else if (val >= 1e6) {
+                return 'Rp ' + (val / 1e6).toFixed(1) + ' Jt';
+            }
+            return formatIDR(val);
+        }
+
+        // Universal Toast triggers
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById("toastMessage");
+            const toastText = document.getElementById("toastText");
+            toastText.innerText = message;
+            toast.classList.remove("hidden");
+            
+            setTimeout(() => {
+                toast.classList.add("hidden");
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
